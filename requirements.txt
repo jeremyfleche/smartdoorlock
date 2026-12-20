@@ -1,3 +1,4 @@
 adafruit-circuitpython-pn532
 luma.oled
 requests
+flask

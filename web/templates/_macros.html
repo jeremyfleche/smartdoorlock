@@ -1,0 +1,71 @@
+{# Reusable pieces of HTML #}
+
+{% macro event_label(e) -%}
+  {%- if e.kind == 'badge' -%}🪪 Badge
+  {%- elif e.kind == 'doorbell' -%}🔔 Doorbell
+  {%- elif e.kind == 'exit' -%}🚪 Exit button
+  {%- elif e.kind == 'remote' -%}💻 Dashboard
+  {%- else -%}{{ e.kind }}{%- endif -%}
+{%- endmacro %}
+
+{% macro events_table(events, show_actions=false) %}
+<div class="table-wrap">
+<table>
+  <tr><th>Time</th><th>Event</th><th>Result</th><th>Who</th><th>Detail</th><th>Photo</th>
+      {% if show_actions %}<th></th>{% endif %}</tr>
+  {% for e in events %}
+  <tr>
+    <td>{{ e.ts | time }}</td>
+    <td>{{ event_label(e) }}</td>
+    <td><span class="tag {{ e.result }}">{{ e.result }}</span></td>
+    <td>{{ e.name or e.uid or '—' }}</td>
+    <td class="muted">{{ e.detail or '' }}</td>
+    <td>{% if e.photo %}<a href="{{ e.photo | photo_url }}" target="_blank">
+          <img class="thumb" src="{{ e.photo | photo_url }}" loading="lazy" alt="photo"></a>{% endif %}</td>
+    {% if show_actions %}<td>
+      {% if e.kind == 'badge' and e.result == 'denied' and e.uid and not e.name %}
+        <a href="{{ url_for('badges', uid=e.uid) }}">Authorize</a>
+      {% endif %}</td>{% endif %}
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted">No events yet.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endmacro %}
+
+{% macro bar_chart(rows, max_value) %}
+<div class="chart">
+  {% for r in rows %}
+  <div class="col" title="{{ r.label }}: {{ r.entries }} entries, {{ r.denied }} denied">
+    <div class="bars">
+      <div class="bar entries" style="height: {{ (100 * r.entries / max_value) | round(1) }}%"></div>
+      <div class="bar denied" style="height: {{ (100 * r.denied / max_value) | round(1) }}%"></div>
+    </div>
+    <div class="lbl">{{ r.label }}</div>
+  </div>
+  {% endfor %}
+</div>
+<div class="legend"><span class="entries">Entries</span><span class="denied">Denied attempts</span></div>
+{% endmacro %}
+
+{# Reload the page when something happens at the door (new event, door state change) #}
+{% macro live_reload() %}
+<script>
+  (function () {
+    let known = null;
+    async function check() {
+      try {
+        const reply = await fetch("{{ url_for('api_status') }}", {cache: "no-store"});
+        if (!reply.ok) return;
+        const s = await reply.json();
+        const key = s.last_event_id + "|" + s.door;
+        if (known !== null && key !== known) location.reload();
+        known = key;
+      } catch (e) { /* network hiccup: try again later */ }
+    }
+    check();
+    setInterval(check, 3000);
+  })();
+</script>
+{% endmacro %}

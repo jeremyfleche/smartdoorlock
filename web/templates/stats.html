@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import bar_chart %}
+{% block title %}Statistics{% endblock %}
+{% block content %}
+<h1>Statistics</h1>
+
+<div class="card">
+  <div class="form-row">
+    <span class="muted">Period:</span>
+    {% for d in (7, 30, 90) %}
+      <a class="button" href="{{ url_for('stats', days=d) }}"
+         {% if d == days %}style="border-color: var(--accent); color: var(--accent)"{% endif %}>Last {{ d }} days</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>When do people come in? (by hour of the day)</h2>
+  {{ bar_chart(charts.hour, maxima.hour) }}
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>By day of the week</h2>
+    {{ bar_chart(charts.weekday, maxima.weekday) }}
+  </div>
+  <div class="card">
+    <h2>Most frequent badges</h2>
+    <table>
+      <tr><th>Name</th><th>Entries</th></tr>
+      {% for row in top %}
+        <tr><td>{{ row.name }}</td><td>{{ row.count }}</td></tr>
+      {% else %}
+        <tr><td colspan="2" class="muted">No badge entries in this period.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Day by day (last {{ charts.day | length }} days)</h2>
+  {{ bar_chart(charts.day, maxima.day) }}
+</div>
+{% endblock %}

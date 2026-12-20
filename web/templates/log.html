@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import events_table, live_reload %}
+{% block title %}Access log{% endblock %}
+{% block content %}
+<h1>Access log</h1>
+
+<div class="card">
+  <form method="get" class="form-row">
+    <label>Event
+      <select name="kind">
+        <option value="">All</option>
+        {% for k in kinds %}<option value="{{ k }}" {{ 'selected' if k == kind }}>{{ k }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Result
+      <select name="result">
+        <option value="">All</option>
+        {% for r in results %}<option value="{{ r }}" {{ 'selected' if r == result }}>{{ r }}</option>{% endfor %}
+      </select>
+    </label>
+    <button>Filter</button>
+    <span class="muted">{{ total }} event{{ 's' if total != 1 }}</span>
+  </form>
+</div>
+
+<div class="card">
+  {{ events_table(events, show_actions=true) }}
+  {% if pages > 1 %}
+  <div class="pager">
+    {% if page > 1 %}<a class="button" href="{{ url_for('log_page', kind=kind, result=result, page=page - 1) }}">← Newer</a>{% endif %}
+    <span class="muted">Page {{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a class="button" href="{{ url_for('log_page', kind=kind, result=result, page=page + 1) }}">Older →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Reset data</h2>
+  <p class="muted">Erase data to start a demo with a clean dashboard. This cannot be undone.</p>
+  <form method="post" action="{{ url_for('reset_data') }}" class="form-row"
+        onsubmit="return confirm('Delete the selected data permanently?')">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <span class="days">
+      <label><input type="checkbox" name="events" value="1" checked>Access log and photos</label>
+      <label><input type="checkbox" name="cards" value="1">Badges</label>
+      <label><input type="checkbox" name="periods" value="1">Schedule</label>
+    </span>
+    <label>Type RESET to confirm <input name="confirm" autocomplete="off" placeholder="RESET"></label>
+    <button class="danger">Delete</button>
+  </form>
+</div>
+{% endblock %}
+{% block live %}{% if page == 1 %}{{ live_reload() }}{% endif %}{% endblock %}

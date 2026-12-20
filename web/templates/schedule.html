@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Schedule{% endblock %}
+{% block content %}
+<h1>Schedule</h1>
+
+<div class="card">
+  <p><b>Free access</b>: anyone who presses the doorbell is let in automatically.<br>
+     <b>Lockdown</b>: only <span class="tag admin">admin</span> badges open the door.<br>
+     <span class="muted">A period may cross midnight (e.g. 23:00 → 06:00). Changes apply within a few seconds.</span></p>
+</div>
+
+<div class="card">
+  <h2>Add a period</h2>
+  <form method="post" action="{{ url_for('schedule_add') }}" class="form-row">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Type
+      <select name="kind">
+        <option value="free">Free access</option>
+        <option value="lockdown">Lockdown</option>
+      </select>
+    </label>
+    <label>Days
+      <span class="days">
+        {% for name in day_names %}
+          <label><input type="checkbox" name="days" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 < 5 }}>{{ name }}</label>
+        {% endfor %}
+      </span>
+    </label>
+    <label>From <input type="time" name="start" value="09:00" required></label>
+    <label>To <input type="time" name="end" value="12:00" required></label>
+    <button class="primary">Add</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Active periods</h2>
+  <table>
+    <tr><th>Type</th><th>Days</th><th>From</th><th>To</th><th></th></tr>
+    {% for p in periods %}
+    <tr>
+      <td><span class="tag {{ 'granted' if p.kind == 'free' else 'denied' }}">{{ 'Free access' if p.kind == 'free' else 'Lockdown' }}</span></td>
+      <td>{% for d in p.day_list %}{{ day_names[d] }}{{ ', ' if not loop.last }}{% endfor %}</td>
+      <td>{{ p.start_time }}</td>
+      <td>{{ p.end_time }}{% if p.end_time < p.start_time %} <span class="muted">(next day)</span>{% endif %}</td>
+      <td>
+        <form method="post" class="inline" action="{{ url_for('schedule_delete', period_id=p.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">No period: badges work normally at all times.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

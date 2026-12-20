@@ -1,0 +1,15 @@
+[Unit]
+Description=Smart Door Lock - web dashboard
+# Start without waiting for the network: the door must work even offline.
+After=network.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/smartdoorlock
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/pi/smartdoorlock/.venv/bin/python -m web.app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
